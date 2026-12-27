@@ -1,6 +1,6 @@
 {
-  "name": "전성진 부장 · 메르세데스-벤츠 서초 전시장",
-  "short_name": "전성진 부장",
+  "name": "전성진 부장 | 메르세데스-벤츠",
+  "short_name": "벤츠 전성진",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -8,8 +8,22 @@
   "theme_color": "#070708",
   "lang": "ko",
   "icons": [
-    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
-    { "src": "assets/icons/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+    {
+      "src": "assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icons/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
   ]
 }

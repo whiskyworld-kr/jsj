@@ -4,14 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#0E0E12">
+<meta name="theme-color" content="#070708">
 <title>전성진 부장 · 메르세데스-벤츠 서초 전시장 상담 시안</title>
 <!-- 파비콘 · 홈 화면 아이콘 · 공유 이미지: 스플래시(assets/img/img01.png 삼각별 + #070708 배경) 기반 -->
 <link rel="icon" href="assets/icons/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="./manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="벤츠 전성진">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
 <meta property="og:type" content="website">
 <meta property="og:title" content="전성진 부장 · 메르세데스-벤츠 서초 전시장">
 <meta property="og:image" content="https://whiskyworld.kr/jsj/assets/icons/og-image.png">
@@ -2740,6 +2744,451 @@ const SITE_DATA = {
   } else {
     init();
   }
+})();
+</script>
+<!-- ═══════════════════════════════════════════════════════════════════
+     전성진 부장 | 메르세데스-벤츠 — PWA '홈 화면에 추가' 독립 스니펫
+     사용법: 이 파일 전체를 페이지의 </body> 바로 앞(본문 맨 끝)에 붙여 넣는다.
+     · CSS  : <style> 블록 (head 로 옮겨도 됨)
+     · HTML : #inappEscBanner · #pwaBanner · #pwaGuide
+     · JS   : beforeinstallprompt 선캡처 + Service Worker 등록 + manifest 보정 + 배너/가이드/인앱 탈출 로직
+     필요 파일: manifest.json · sw.js · assets/icons/(icon-192.png · icon-512.png · apple-touch-icon.png)
+     ═══════════════════════════════════════════════════════════════════ -->
+<style id="jsj-pwa-style">
+/* ─────────── PWA: 홈 화면에 추가 배너 · 가이드 바텀시트 · 인앱 탈출 배너 ─────────── */
+.pwa-banner{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:85;width:calc(100% - 20px);max-width:440px;display:none;flex-direction:column;gap:10px;padding:13px 14px;border-radius:20px;background:linear-gradient(180deg,#15151B 0%,#0B0B0D 100%);color:#FFFFFF;border:1px solid rgba(255,255,255,.14);box-shadow:0 22px 50px rgba(0,0,0,.5),0 0 0 1px rgba(0,0,0,.4)}
+.pwa-banner.show{display:flex}
+.pwa-head{position:relative;display:flex;align-items:center;gap:10px;padding-right:30px}
+.pwa-logo{flex:none;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:#070708;border:1px solid rgba(255,255,255,.16)}
+.pwa-logo img{width:26px;height:26px;object-fit:contain;display:block;pointer-events:none}
+.pwa-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.3}
+.pwa-text strong{font-size:13.5px;font-weight:800;letter-spacing:-.02em;color:#FFFFFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pwa-text .pwa-sub{font-size:11px;font-weight:500;letter-spacing:-.01em;color:rgba(255,255,255,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pwa-x{position:absolute;top:-10px;right:-10px;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;background:none;color:rgba(255,255,255,.66)}
+.pwa-x svg{width:14px;height:14px}
+.pwa-x:active{color:#FFFFFF}
+.pwa-actions{display:flex;align-items:center;gap:10px}
+.pwa-add{flex:1 1 auto;min-width:0;height:44px;padding:0 18px;border:0;border-radius:999px;background:linear-gradient(180deg,#FFFFFF 0%,#D8DBE1 100%);color:#0B0B0D;font-size:13.5px;font-weight:800;letter-spacing:-.02em;box-shadow:0 8px 20px rgba(0,0,0,.35);white-space:nowrap}
+.pwa-add:active{transform:scale(.98)}
+.pwa-mute{flex:none;height:44px;padding:0 4px;border:0;background:none;color:rgba(255,255,255,.62);font-size:11.5px;font-weight:600;letter-spacing:-.01em;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+/* 배너 표시 중: FAB 3단·토스트 위로 이동 + 푸터 여유 확보 (겹침 0) */
+body.pwa-open .fab-stack{bottom:calc(16px + env(safe-area-inset-bottom) + var(--jsj-pwa-lift,140px))}
+body.pwa-open .toast{bottom:calc(80px + env(safe-area-inset-bottom) + var(--jsj-pwa-lift,140px))}
+body.pwa-open .site-footer{padding-bottom:calc(26px + env(safe-area-inset-bottom) + var(--jsj-pwa-lift,140px))}
+html.is-menu .pwa-banner,html.is-modal .pwa-banner,html.is-detail .pwa-banner,html.is-splash .pwa-banner{display:none !important}
+/* 홈 화면에 추가 가이드 바텀시트 */
+.pwa-guide{position:fixed;inset:0;z-index:200;display:none}
+.pwa-guide.open{display:block}
+.pwa-guide-bg{position:absolute;inset:0;background:rgba(0,0,0,.62);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.pwa-guide-panel{position:absolute;left:50%;bottom:0;width:100%;max-width:440px;transform:translateX(-50%);background:#0B0B0D;color:#FFFFFF;border:1px solid rgba(255,255,255,.14);border-bottom:0;border-radius:22px 22px 0 0;padding:12px 20px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -18px 50px rgba(0,0,0,.55);max-height:88svh;overflow-y:auto}
+.pwa-guide-grip{width:36px;height:4px;border-radius:999px;background:rgba(255,255,255,.22);margin:0 auto 14px}
+.pwa-guide-panel h3{margin:0;font-size:18px;font-weight:800;letter-spacing:-.03em;color:#FFFFFF}
+.pwa-guide-tabs{display:flex;gap:6px;margin:14px 0 0;padding:4px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+.pwa-guide-tab{flex:1;height:38px;padding:0 8px;border:0;border-radius:999px;background:none;color:rgba(255,255,255,.62);font-size:12.5px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.pwa-guide-tab[aria-selected="true"]{background:linear-gradient(180deg,#FFFFFF 0%,#D8DBE1 100%);color:#0B0B0D}
+.pwa-guide-platform{margin:14px 0 0;font-size:12.5px;font-weight:700;color:#C9CDD4}
+.pwa-guide-steps{margin:10px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:9px;font-size:13.5px;line-height:1.55;color:rgba(255,255,255,.74);list-style:decimal}
+.pwa-guide-steps li::marker{color:rgba(255,255,255,.45);font-weight:700}
+.pwa-guide-steps b{color:#FFFFFF;font-weight:800}
+.pwa-guide-ok{margin-top:18px;width:100%;height:48px;border-radius:999px;border:0;background:linear-gradient(180deg,#FFFFFF 0%,#D8DBE1 100%);color:#0B0B0D;font-size:14px;font-weight:800;letter-spacing:-.02em;cursor:pointer}
+html.pwa-guide-open,html.pwa-guide-open body{overflow:hidden}
+html.pwa-guide-open{scroll-snap-type:none}
+@media (min-width:640px){
+  .pwa-guide.open{display:flex;align-items:center;justify-content:center;padding:20px}
+  .pwa-guide-panel{position:relative;left:auto;bottom:auto;transform:none;border-radius:22px;border-bottom:1px solid rgba(255,255,255,.14);padding-bottom:20px}
+}
+/* 인앱 브라우저 탈출 배너: 카카오톡(#FEE500) / 인스타그램(다크) */
+.inapp-esc{display:none}
+.inapp-esc-in{max-width:1320px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;display:flex;align-items:center;gap:8px}
+.inapp-esc-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.inapp-esc-txt strong{font-size:12.5px;font-weight:800;letter-spacing:-.03em;line-height:1.3;word-break:keep-all}
+.inapp-esc-txt span{font-size:10.5px;font-weight:600;letter-spacing:-.02em;line-height:1.3;word-break:keep-all}
+.inapp-esc-go{flex:none;display:inline-flex;align-items:center;justify-content:center;height:38px;padding:0 12px;border-radius:10px;border:0;font-size:11.5px;font-weight:800;letter-spacing:-.03em;text-decoration:none;white-space:nowrap;cursor:pointer}
+.inapp-esc-x{flex:none;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:0;border:0;cursor:pointer}
+.inapp-esc-x svg{width:14px;height:14px}
+body.inapp-esc-open .inapp-esc{display:block;position:fixed;top:0;left:0;right:0;z-index:120}
+body.inapp-esc-open .site-header{top:var(--jsj-inapp-h,0px)}
+body.inapp-esc-open .dv,body.inapp-esc-open .cv{padding-top:var(--jsj-inapp-h,0px)}
+body.inapp-esc-open .dv-top,body.inapp-esc-open .cv-top{top:var(--jsj-inapp-h,0px)}
+body.inapp-esc-open .pwa-banner{display:none !important}
+body.inapp-kakao .inapp-esc{background:#FEE500;border-bottom:1px solid #E0CC00;color:#1F1A00}
+body.inapp-kakao .inapp-esc-txt strong{color:#1F1A00}
+body.inapp-kakao .inapp-esc-txt span{color:#5C4F00}
+body.inapp-kakao .inapp-esc-go{background:#111111;color:#FFFFFF}
+body.inapp-kakao .inapp-esc-x{background:rgba(0,0,0,.08);color:#1F1A00}
+body.inapp-insta .inapp-esc{background:linear-gradient(180deg,#15151B 0%,#0B0B0D 100%);border-bottom:1px solid rgba(255,255,255,.14);color:#FFFFFF}
+body.inapp-insta .inapp-esc-txt strong{color:#FFFFFF}
+body.inapp-insta .inapp-esc-txt span{color:rgba(255,255,255,.64)}
+body.inapp-insta .inapp-esc-go{background:linear-gradient(180deg,#FFFFFF 0%,#D8DBE1 100%);color:#0B0B0D}
+body.inapp-insta .inapp-esc-x{background:rgba(255,255,255,.1);color:#FFFFFF}
+/* PWA 토스트 (설치 완료·주소 복사 안내) */
+.pwa-toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translate(-50%,8px);z-index:330;max-width:calc(100vw - 40px);padding:11px 16px;border-radius:14px;background:#0B0B0D;color:#FFFFFF;border:1px solid rgba(255,255,255,.16);font-size:12.5px;font-weight:700;line-height:1.45;letter-spacing:-.01em;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease}
+.pwa-toast.show{opacity:1;transform:translate(-50%,0)}
+body.pwa-open .pwa-toast{bottom:calc(150px + env(safe-area-inset-bottom) + var(--jsj-pwa-lift,140px))}
+body.inapp-esc-open .pwa-toast{bottom:calc(110px + env(safe-area-inset-bottom))}
+</style>
+
+<!-- 인앱 브라우저 탈출 배너 (카카오톡 #FEE500 / 인스타그램 다크) -->
+<div class="inapp-esc" id="inappEscBanner" role="region" aria-label="인앱 브라우저 안내">
+  <div class="inapp-esc-in">
+    <div class="inapp-esc-txt">
+      <strong id="inappEscTitle"></strong>
+      <span id="inappEscSub"></span>
+    </div>
+    <a class="inapp-esc-go" id="inappEscOpen" href="#" rel="nofollow" hidden>외부 브라우저로 열기</a>
+    <button type="button" class="inapp-esc-go" id="inappEscCopy" hidden>주소 복사</button>
+    <button type="button" class="inapp-esc-x" id="inappEscClose" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+</div>
+
+<!-- 홈 화면에 추가하고 앱처럼 열기 (하단 플로팅 카드 · standalone/인앱이면 숨김 · 닫기/7일간 보지 않기는 localStorage 7일) -->
+<div class="pwa-banner" id="pwaBanner" role="complementary" aria-label="홈 화면에 추가하고 앱처럼 열기">
+  <div class="pwa-head">
+    <span class="pwa-logo" aria-hidden="true"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAAYFBMVEUBAgKVn6pSW2ZkZmklLDWwusYrMFAzO0VPWGO5xM86QkxveIQzS1J6hJDCzdmqqqr///9jbXhweYSHkJtweYR7hZBra7U9RVBarKx5gY2q//8AAP8A//+kpO42Pkl/f/8QYSCEAAAAIHRSTlMB6pwQUf4cXGD+aN0i7P4DAcxqqaqcA4oDbAMBAQOCAvBw1WUAAARBSURBVHjalZfZlqMgEIbZBESMUbP2dM+8/1vOX4UaF0xsLnJO1PqovUCI/aWxbreb1g8tfr1087X4f25+BWnOidKl5SP//TnKaOin66UsyvKEVRZS9h1JH1KjSdLlqZS0av4t6N/zCILePyEt5VUFZ4xSxri7Uhcpy1L2cdDv3fadxG4XbyAYtOil0zqE8BcQ6CGv8Ocb+bPQPTbCriZGVhYAfhODHxA+qZlbkbcncRdHoATA6j9snVdAlAWUeOyZj+17N4nTkvL+co4FopKltFkdSJ62n4lrYQGwsy8iKVFInSOcSd6bYOdMX0hlxRwBJRDbDOGL5INxS6U6eNSJPws3K1XLdkYd48fycfEQvgIgrCwFoWrVKpoN7eVX8smqFWAkhIUReCgLtZanKG4BidDCNd/LLy8ibD0ryy1AsCfb+9oA4+w2sARQmYj7ezt3LhSAAXb7nWaAzSQtGTFT4HmSywBOaUCA7JugYNukgiw2ERgsK7IArPBSQScP5Gr7ugewIjo1egHRLjMeYNfsa2Dd+IIrxmU/GgBB7BDukwV1xgMpigywWYAZAvzFFmQBSM99gDZembFpKKdzPvRFAuTtQz5S7kUCZF2AKL4HGPbOTehCuk15swmI4juAYIAWz6JFG8sksqgSgHJE53JB+QSoldvuj2ZykWxCUJXKEWIKg6ba3Pq5ofymJSuabyrTiK1iDbDcVoOz8MgBLCRCTeMRHWhjpaz8iApxbX7H8phx3IRBqLYTScowAexK/SvvTl8oZy41KVErCtm0vjn8YzgWPeOL+ggrjyFH2WJ8QqCXn2daRinNBHgZSLOD1ecZSekWgjG+IsLcDB46ZspJMzP/ytqTuOHGodJBoapqOYsnwl9WYxMAYHh84wqE7zBiMePTW1JiQFA8b2LqIiLOqwKpwdErZe1pe/OKOE4YzplACDIjDn1QDYZbkSqbo3cqJu1np57EQAEnAs1W/XIBtQYzng/W4mPM0IGghPFtRfHEKfJ6qkfPawcrob6mQeZMvgWKgeFUS0pQvxxdAG0MNchOku8+nOIsNoArPHfyV10FuLEvMN6F/XiOtIYQOCxdZrlDc0aq0b2fVhQICLnwVRs0r93bA+C62cwVGHoCCuLbHpP/oYOHmJ98NDKhQns4dhxPx5mFuyIfWw4SbpSul5W7YUTLhMeB/b089cLaDRaEFhliD8jLbX8DQbUtEd6awd0iK8+ObKuKKv68h9Bn6hY78lThXPFUbVmExjUMza68ir18RTcgQn3JXI80tZHYU7kJu5uw/4RGtaKHX1LD/2ma5vFomi/OUX2lZhGMfeNmBJF7H1a30uAph14TP925tGIt6Kp37TytrscVkK5tH8WnK0GbGGXJ46nkmyNN6WgPVRpfj1qCpEsjhpJSf12I+nCxjlestO53dNRoxS+WTnvZSBd4XAB/JTwxFv1ll/Ef+Pcp5ugJk+gAAAAASUVORK5CYII=" alt="" width="26" height="26"></span>
+    <div class="pwa-text">
+      <strong>홈 화면에 추가하고 앱처럼 열기</strong>
+      <span class="pwa-sub">전성진 부장 · 메르세데스-벤츠 서초 전시장</span>
+    </div>
+    <button type="button" class="pwa-x" id="pwaCloseBtn" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="pwa-actions">
+    <button type="button" class="pwa-add" id="pwaAddBtn">홈 화면에 추가</button>
+    <button type="button" class="pwa-mute" id="pwaMuteBtn">7일간 보지 않기</button>
+  </div>
+</div>
+<div class="pwa-guide" id="pwaGuide" role="dialog" aria-modal="true" aria-labelledby="pwaGuideTitle" aria-hidden="true">
+  <div class="pwa-guide-bg" data-pwa-close></div>
+  <div class="pwa-guide-panel" role="document">
+    <div class="pwa-guide-grip" aria-hidden="true"></div>
+    <h3 id="pwaGuideTitle">홈 화면에 추가</h3>
+    <div class="pwa-guide-tabs" role="tablist" aria-label="기기별 안내">
+      <button type="button" class="pwa-guide-tab" role="tab" id="pwaTabIos" data-pwa-tab="ios" aria-selected="true">iPhone</button>
+      <button type="button" class="pwa-guide-tab" role="tab" id="pwaTabAndroid" data-pwa-tab="android" aria-selected="false">Android</button>
+      <button type="button" class="pwa-guide-tab" role="tab" id="pwaTabPc" data-pwa-tab="pc" aria-selected="false">PC</button>
+    </div>
+    <p class="pwa-guide-platform" id="pwaGuidePlatform"></p>
+    <ol class="pwa-guide-steps" id="pwaGuideSteps"></ol>
+    <button type="button" class="pwa-guide-ok" data-pwa-close>확인</button>
+  </div>
+</div>
+
+<script id="jsj-pwa-script">
+/* ═══════════════════════════════════════════════════════════════════
+   PWA '홈 화면에 추가' 세팅 — 하단 배너(#pwaBanner) · 가이드 시트(#pwaGuide)
+   · 인앱 탈출 배너(#inappEscBanner: 카카오톡 #FEE500 / 인스타그램 다크)
+   ═══════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+
+  var docEl = document.documentElement;
+  function byId(id) { return document.getElementById(id); }
+  function each(sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); }
+
+  /* 1) beforeinstallprompt 선캡처 — initPwaBanner() 보다 먼저 등록 */
+  window.__jsjInstallPrompt = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__jsjInstallPrompt = e; });
+  window.addEventListener('appinstalled', function () { window.__jsjInstallPrompt = null; });
+
+  /* 2) Service Worker 등록 — https · localhost · 127.0.0.1 에서만, window load 시 */
+  (function () {
+    var host = location.hostname || '';
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || host === 'localhost' || host === '127.0.0.1')) {
+      window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js').catch(function () {}); });
+    }
+  })();
+
+  /* 3) manifest 보정 — manifest.json 파일을 싣지 못하는 환경(Pickle 미니앱은 .json 파일 제외)에서만
+        같은 내용의 manifest 를 data: URI 로 대체한다. manifest.json 이 정상 서빙되면(jsj 호스팅 등) 그대로 둔다. */
+  (function () {
+    if (!/^https?:$/.test(location.protocol)) return;   /* file://(단독 HTML)은 이미 data URI manifest 내장 */
+    var link = document.querySelector('link[rel="manifest"]');
+    if (!link) return;
+    var href = link.getAttribute('href') || '';
+    if (href.indexOf('data:') === 0 || href.indexOf('blob:') === 0) return;
+    var pageUrl = location.href.split('#')[0].split('?')[0];
+    var abs = function (p) { try { return new URL(p, pageUrl).href; } catch (e) { return p; } };
+    fetch(link.href || href, { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('manifest ' + r.status);
+    }).catch(function () {
+      var mf = {
+        name: '전성진 부장 | 메르세데스-벤츠',
+        short_name: '벤츠 전성진',
+        start_url: pageUrl,
+        scope: './',
+        display: 'standalone',
+        background_color: '#070708',
+        theme_color: '#070708',
+        lang: 'ko',
+        icons: [
+          { src: abs('assets/icons/icon-192.png'), sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+          { src: abs('assets/icons/icon-512.png'), sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+        ]
+      };
+      link.setAttribute('href', 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(mf)));
+    });
+  })();
+
+  /* PWA 토스트 (설치 완료 · 주소 복사 안내) */
+  var toastEl = null, toastTimer = 0;
+  function pwaToast(msg) {
+    if (!toastEl) {
+      toastEl = document.createElement('div');
+      toastEl.id = 'pwaToast';
+      toastEl.className = 'pwa-toast';
+      toastEl.setAttribute('role', 'status');
+      toastEl.setAttribute('aria-live', 'polite');
+      document.body.appendChild(toastEl);
+    }
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2600);
+  }
+
+  /* 클립보드 복사 (구형 인앱 웹뷰 폴백 포함) */
+  function copyText(text, done, fail) {
+    function fallback() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.left = '-9999px'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.focus(); ta.select();
+        try { ta.setSelectionRange(0, text.length); } catch (e) {}
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        if (ok) done(); else fail();
+      } catch (e) { fail(); }
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(fallback);
+        return;
+      }
+    } catch (e) {}
+    fallback();
+  }
+
+  /* ── 인앱 브라우저 탈출 배너 : 카카오톡(#FEE500) / 인스타그램(다크) ── */
+  function initInappEsc() {
+    var bar = byId('inappEscBanner');
+    if (!bar) return;
+    var ua = navigator.userAgent || '';
+    var isKakao = /KAKAOTALK/i.test(ua);
+    var isInsta = /Instagram/i.test(ua);
+    if (!isKakao && !isInsta) return;   /* 일반 브라우저에서는 절대 미노출 */
+
+    var KEY = isKakao ? 'jsj_inapp_esc_closed' : 'jsj_insta_esc_closed';
+    var closed = false;
+    try { closed = sessionStorage.getItem(KEY) === '1'; } catch (e) {}
+    if (closed) return;
+
+    var titleEl = byId('inappEscTitle'), subEl = byId('inappEscSub');
+    var openEl = byId('inappEscOpen'), copyEl = byId('inappEscCopy'), closeEl = byId('inappEscClose');
+    var url = location.href;
+
+    if (isKakao) {
+      document.body.classList.add('inapp-kakao');
+      titleEl.textContent = "카카오톡에서는 '홈 화면 추가'가 안 돼요";
+      subEl.textContent = "안 열리면 우측 메뉴(⋮) → '다른 브라우저로 열기'";
+      var target = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url);
+      if (openEl) {
+        openEl.hidden = false;
+        openEl.setAttribute('href', target);
+        openEl.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          var left = false;
+          var onHide = function () { if (document.visibilityState === 'hidden') left = true; };
+          document.addEventListener('visibilitychange', onHide);
+          try { location.href = target; } catch (e) {}
+          setTimeout(function () {
+            document.removeEventListener('visibilitychange', onHide);
+            if (left || document.visibilityState === 'hidden') return;
+            /* 1.2초 미이동 시: 링크 복사 토스트 */
+            copyText(url, function () { pwaToast('안 열리면 주소를 복사해 브라우저에 붙여넣어 주세요'); },
+                          function () { pwaToast("안 열리면 우측 메뉴(⋮) → '다른 브라우저로 열기'"); });
+          }, 1200);
+        });
+      }
+    } else {
+      document.body.classList.add('inapp-insta');
+      titleEl.textContent = "인스타그램에서는 '홈 화면 추가'가 안 돼요";
+      subEl.textContent = "우측 상단 ⋯ → '외부 브라우저로 열기'로 Safari·Chrome에서 열어 주세요";
+      if (copyEl) {
+        copyEl.hidden = false;
+        copyEl.addEventListener('click', function () {
+          copyText(url, function () { pwaToast('주소를 복사했어요. 브라우저 주소창에 붙여넣어 열어 주세요'); },
+                         function () { pwaToast('주소를 복사하지 못했어요. 주소를 길게 눌러 복사해 주세요'); });
+        });
+      }
+    }
+
+    document.body.classList.add('inapp-esc-open');
+    var syncH = function () {
+      try { docEl.style.setProperty('--jsj-inapp-h', bar.offsetHeight + 'px'); } catch (e) {}
+    };
+    syncH();
+    window.addEventListener('resize', syncH);
+    setTimeout(syncH, 300);
+    if (closeEl) closeEl.addEventListener('click', function () {
+      try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
+      document.body.classList.remove('inapp-esc-open');
+      bar.style.display = 'none';
+    });
+  }
+
+  /* ── 홈 화면에 추가 배너 + 가이드 바텀시트 ── */
+  function initPwaBanner() {
+    var bar = byId('pwaBanner');
+    if (!bar) return;
+    var ua = navigator.userAgent || '';
+    /* 카카오톡·인스타그램 인앱 브라우저: 상단 탈출 배너로 안내하고 하단 PWA 배너는 숨김 */
+    if (/KAKAOTALK/i.test(ua) || /Instagram/i.test(ua)) return;
+    /* 이미 홈 화면(standalone)에서 실행 중이면 미노출 */
+    var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    if (standalone) return;
+    /* 닫기 · 7일간 보지 않기 (localStorage 7일) */
+    var KEY = 'jsj_pwa_hide_until';
+    var until = 0; try { until = Number(localStorage.getItem(KEY) || 0); } catch (e) {}
+    if (Date.now() < until) return;
+
+    var guide = byId('pwaGuide');
+    var liftVar = '--jsj-pwa-lift';
+    function syncLift() {
+      if (!bar.classList.contains('show')) { docEl.style.removeProperty(liftVar); return; }
+      var h = bar.offsetHeight || 0;
+      if (h) docEl.style.setProperty(liftVar, (h + 12) + 'px');
+    }
+    bar.classList.add('show');
+    document.body.classList.add('pwa-open');
+    syncLift();
+    window.addEventListener('resize', syncLift);
+
+    function closeGuide() {
+      if (!guide || !guide.classList.contains('open')) return;
+      guide.classList.remove('open');
+      guide.setAttribute('aria-hidden', 'true');
+      docEl.classList.remove('pwa-guide-open');
+    }
+    function hideFor(days) {
+      try { localStorage.setItem(KEY, String(Date.now() + days * 86400000)); } catch (e) {}
+      bar.classList.remove('show');
+      document.body.classList.remove('pwa-open');
+      docEl.style.removeProperty(liftVar);
+      closeGuide();
+    }
+    window.addEventListener('appinstalled', function () { window.__jsjInstallPrompt = null; hideFor(3650); });
+    var closeBtn = byId('pwaCloseBtn'), muteBtn = byId('pwaMuteBtn');
+    if (closeBtn) closeBtn.addEventListener('click', function () { hideFor(7); });
+    if (muteBtn) muteBtn.addEventListener('click', function () { hideFor(7); });
+
+    function pwaPlatform() {
+      var u = navigator.userAgent || '';
+      var iOS = /iPhone|iPad|iPod/.test(u) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      var android = /Android/i.test(u);
+      return { iOS: iOS && !android, android: android };
+    }
+    function isNaverInApp() { return /Android/i.test(ua) && /NAVER|Naver|naver/.test(ua); }
+
+    var GUIDE = {
+      ios: {
+        label: 'iPhone · iPad (Safari)',
+        steps: [
+          "Safari 하단 중앙의 <b>공유 버튼(↑)</b>을 누르세요.",
+          "메뉴를 아래로 내려 <b>'홈 화면에 추가'</b>를 선택하세요.",
+          "오른쪽 위 <b>'추가'</b>를 누르면 홈 화면에 아이콘이 생겨요."
+        ]
+      },
+      android: {
+        label: 'Android (Chrome · Edge · 삼성 인터넷)',
+        steps: [
+          "주소창 오른쪽의 <b>설치 아이콘</b>을 누르거나 메뉴에서 <b>앱 설치 / 홈 화면에 추가</b>를 선택하세요.",
+          "설치 창이 뜨면 <b>'설치'</b>를 누르면 돼요.",
+          "네이버 앱 안에서 열었다면 <b>홈 화면에 추가</b> 버튼이 네이버 앱 바로가기 팝업을 띄워요.",
+          "설치가 안 보이면 이 페이지를 <b>북마크</b>에 추가해 두세요."
+        ]
+      },
+      pc: {
+        label: 'PC · 기타 브라우저',
+        steps: [
+          "주소창 오른쪽의 <b>설치 아이콘</b>을 누르거나, Chrome·Edge <b>메뉴 → 앱 설치</b>를 선택하세요.",
+          "설치가 안 보이면 <b>북마크</b>에 추가하거나 주소를 복사해 두세요.",
+          "설치 버튼은 <b>https:// 주소</b>에서 열었을 때 자동으로 떠요."
+        ]
+      }
+    };
+    function renderGuideTab(tab) {
+      var g = GUIDE[tab] || GUIDE.ios;
+      var plat = byId('pwaGuidePlatform'), steps = byId('pwaGuideSteps');
+      if (plat) plat.textContent = g.label;
+      if (steps) steps.innerHTML = g.steps.map(function (s) { return '<li>' + s + '</li>'; }).join('');
+      each('#pwaGuide [data-pwa-tab]', function (b) {
+        b.setAttribute('aria-selected', b.getAttribute('data-pwa-tab') === tab ? 'true' : 'false');
+      });
+    }
+    function openGuide(pf, tab) {
+      if (!guide) return;
+      var t = tab || (pf && pf.iOS ? 'ios' : (pf && pf.android ? 'android' : 'pc'));
+      renderGuideTab(t);
+      guide.classList.add('open');
+      guide.setAttribute('aria-hidden', 'false');
+      docEl.classList.add('pwa-guide-open');
+      var ok = guide.querySelector('.pwa-guide-ok');
+      if (ok) { try { ok.focus({ preventScroll: true }); } catch (e) {} }
+    }
+    if (guide) {
+      each('#pwaGuide [data-pwa-tab]', function (b) {
+        b.addEventListener('click', function () { renderGuideTab(b.getAttribute('data-pwa-tab')); });
+      });
+      each('#pwaGuide [data-pwa-close]', function (el) { el.addEventListener('click', closeGuide); });
+      document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeGuide(); });
+    }
+
+    /* Android 네이버 인앱: 네이버 앱 '홈 화면에 바로가기 추가' 스킴 → 1.2초 미이탈 시 가이드 폴백 */
+    function openNaverAddShortcut(pf) {
+      var u = location.href.split('#')[0];
+      var icon = '';
+      try { icon = new URL('./assets/icons/icon-192.png', location.href).href; } catch (e) {}
+      var scheme = 'naversearchapp://addshortcut?url=' + encodeURIComponent(u) +
+        '&icon=' + encodeURIComponent(icon) +
+        '&title=' + encodeURIComponent('전성진 부장 | 메르세데스-벤츠') +
+        '&serviceCode=etc&version=7';
+      var left = false;
+      var onHide = function () { if (document.visibilityState === 'hidden') left = true; };
+      document.addEventListener('visibilitychange', onHide);
+      window.addEventListener('blur', function () { left = true; });
+      try { location.href = scheme; } catch (e) {}
+      setTimeout(function () {
+        document.removeEventListener('visibilitychange', onHide);
+        if (!left && document.visibilityState === 'visible') openGuide(pf, 'android');
+      }, 1200);
+    }
+
+    var addBtn = byId('pwaAddBtn');
+    if (addBtn) addBtn.addEventListener('click', function () {
+      var pf = pwaPlatform();
+      /* 1) Android 네이버 인앱 브라우저 → 네이버 앱 바로가기 추가 스킴 */
+      if (pf.android && isNaverInApp()) { openNaverAddShortcut(pf); return; }
+      /* 2) Android Chrome·Edge·삼성인터넷 → 캡처해 둔 beforeinstallprompt 로 시스템 설치 시트 즉시 호출 */
+      var dp = window.__jsjInstallPrompt;
+      if (dp && typeof dp.prompt === 'function') {
+        try { dp.prompt(); } catch (e) {}
+        var choice = (dp.userChoice && dp.userChoice.then) ? dp.userChoice : Promise.resolve(null);
+        choice.then(function (res) {
+          var accepted = !!(res && res.outcome === 'accepted');
+          window.__jsjInstallPrompt = null;
+          hideFor(accepted ? 3650 : 7);
+          if (accepted) pwaToast('홈 화면에 추가됐어요');
+        }).catch(function () { hideFor(7); });
+        return;
+      }
+      /* 3) iOS Safari · 기타 → 홈 화면 추가 가이드 바텀시트 */
+      openGuide(pf);
+    });
+  }
+
+  initInappEsc();
+  initPwaBanner();
 })();
 </script>
 </body>
