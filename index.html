@@ -179,8 +179,8 @@ html.is-menu .fab-stack{opacity:0;pointer-events:none}
 .badge-line-light{background:transparent;color:#FFFFFF;border-color:rgba(255,255,255,.45)}
 
 /* ─────────── C. 히어로 시네마틱 캐러셀 (v8 유지) ─────────── */
-.hero{position:relative;height:100vh;height:100svh;min-height:600px;background:#08080A;color:#FFFFFF;overflow:hidden;isolation:isolate}
-.hero-slides{position:absolute;left:0;right:0;top:0;bottom:-5%;z-index:0;will-change:transform}
+.hero{position:relative;height:100vh;height:100svh;min-height:600px;background:#08080A;color:#FFFFFF;overflow:hidden;isolation:isolate;touch-action:pan-y}
+.hero-slides{position:absolute;left:0;right:0;top:0;bottom:-5%;z-index:0;will-change:transform;touch-action:pan-y}
 .hero-slide{position:absolute;inset:0;opacity:0;visibility:hidden;overflow:hidden;transition:opacity 1.05s ease,visibility 0s linear 1.05s}
 .hero-slide.is-active{opacity:1;visibility:visible;transition:opacity 1.05s ease,visibility 0s;z-index:1}
 .hero-pic{position:absolute;inset:0;display:block;width:100%;height:100%}
@@ -364,13 +364,13 @@ html.is-menu .fab-stack{opacity:0;pointer-events:none}
 .ft-co3{margin-top:5px;font-size:12.5px;letter-spacing:.01em;color:rgba(255,255,255,.88);font-weight:600}
 .ft-list{border-top:1px solid rgba(255,255,255,.14)}
 .ft-row{display:flex;align-items:center;gap:12px;width:100%;height:62px;padding:0;border:0;border-bottom:1px solid rgba(255,255,255,.14);background:none;color:#FFFFFF;text-align:left;font-family:inherit}
-button.ft-row{cursor:pointer;transition:padding-left .3s var(--ease),background .25s}
-button.ft-row:hover{padding-left:6px}
+button.ft-row,a.ft-row{cursor:pointer;transition:padding-left .3s var(--ease),background .25s}
+button.ft-row:hover,a.ft-row:hover{padding-left:6px}
 .ft-ico{width:20px;height:20px;display:grid;place-items:center;opacity:.86}
 .ft-ico svg{width:18px;height:18px}
 .ft-lbl{flex:1;font-size:12.5px;font-weight:600;letter-spacing:.24em}
 .ft-act{font-size:21px;font-weight:300;line-height:1;color:rgba(255,255,255,.86);transition:transform .3s var(--ease)}
-button.ft-row:hover .ft-act{transform:translateX(4px)}
+button.ft-row:hover .ft-act,a.ft-row:hover .ft-act{transform:translateX(4px)}
 .ft-legal{margin-top:22px;font-size:10.5px;line-height:1.75;color:rgba(255,255,255,.42);letter-spacing:.01em}
 
 /* ─────────── 우측 하단 원형 FAB 3단 ─────────── */
@@ -655,7 +655,7 @@ html[data-tone="dark"] .fab-consult{background:#FFFFFF;color:#111111;border-colo
 }
 
 /* ─────────── v10 5번 — 블랙&화이트 풀스크린 프로필 카드 (#profile) ─────────── */
-.pf{position:relative;height:100vh;height:100svh;min-height:600px;background:#FFFFFF;color:#0A0A0A;overflow:hidden}
+.pf{position:relative;height:100vh;height:100svh;min-height:600px;background:#FFFFFF;color:#0A0A0A;overflow:hidden;touch-action:pan-y}
 .pf-panel{position:absolute;left:0;top:0;height:100%;width:53%;background:#0A0A0A;overflow:hidden;-webkit-clip-path:url(#pfClip);clip-path:url(#pfClip)}
 .pf-photo{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:82%;width:auto;max-width:none;display:block;-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,0) 0%,#000 13%);mask-image:linear-gradient(180deg,rgba(0,0,0,0) 0%,#000 13%)}
 .pf-copy{position:absolute;left:55.4%;right:47px;top:50%;transform:translateY(-50%);z-index:3}
@@ -1099,8 +1099,8 @@ const SITE_DATA = {
   /* ── J. 페라리식 다크 푸터 ────────────────────────────────────── */
   footer: {
     rows: [
-      { key: "youtube",   label: "YOUTUBE",   icon: "youtube",   action: "none" },
-      { key: "instagram", label: "INSTAGRAM", icon: "instagram", action: "none" },
+      { key: "youtube",   label: "YOUTUBE",   icon: "youtube",   url: "https://www.youtube.com/channel/UCbybruEq9jEt_Dhjt12SF8Q" },
+      { key: "instagram", label: "INSTAGRAM", icon: "instagram", url: "https://www.instagram.com/benz.jeon?fqnt=aDdnY3VjN2t1bHpm" },
       { key: "contacts",  label: "CONTACTS",  icon: "contact",   action: "card" }
     ],
     legal: "© 2026 한성자동차(주) · 전성진 부장 · 서초 전시장 마스터팀"
@@ -1408,9 +1408,11 @@ const SITE_DATA = {
     document.body.appendChild(m);
   }
 
-  function setMenu(open) {
+  var menuOpen = false;
+  function applyMenu(open) {
     var m = $('#fs-menu'), b = $('#menu-btn');
     if (!m) return;
+    menuOpen = !!open;
     m.classList.toggle('is-open', open);
     m.setAttribute('aria-hidden', String(!open));
     docEl.classList.toggle('is-menu', open);
@@ -1419,6 +1421,21 @@ const SITE_DATA = {
       b.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기');
     }
     if (open) { var x = $('#fs-close'); if (x) { try { x.focus({ preventScroll: true }); } catch (e) { x.focus(); } } }
+  }
+  /* fromHistory=true: 브라우저 뒤로가기·내부 전환 시 히스토리를 건드리지 않고 화면만 전환 */
+  function setMenu(open, fromHistory) {
+    if (open) {
+      if (menuOpen) return;
+      applyMenu(true);
+      if (!fromHistory && !(history.state && history.state.jsjMenu)) {
+        try { history.pushState({ jsjMenu: 1 }, ''); } catch (e) {}
+      }
+      return;
+    }
+    if (!menuOpen) return;
+    applyMenu(false);
+    if (fromHistory) return;
+    if (history.state && history.state.jsjMenu) { try { history.back(); } catch (e) {} }
   }
 
   /* ── C. 히어로 시네마틱 캐러셀 ─────────────────────────────────── */
@@ -1785,7 +1802,7 @@ const SITE_DATA = {
   }
 
   /* ── v10 6번 — 컨설턴트 소개 풀스크린 상세페이지 (#consultant-view) ── */
-  var cvState = { open: false };
+  var cvState = { open: false, trigger: null };
 
   function renderConsultant() {
     var p = D.profile, c = p.card, cv = D.consultant;
@@ -1836,12 +1853,14 @@ const SITE_DATA = {
   function showConsultant(push) {
     var el = $('#consultant-view');
     if (!el || cvState.open) return;
+    var ae = document.activeElement;
+    if (ae && ae !== document.body && !el.contains(ae)) cvState.trigger = ae;
     cvState.open = true;
     renderConsultant();
     el.hidden = false;
     el.scrollTop = 0;
     docEl.classList.add('is-detail');
-    setMenu(false);
+    setMenu(false, true);
     if (push !== false) { try { history.pushState({ cv: 1 }, '', '#consultant'); } catch (e) {} }
     try { var bk = el.querySelector('[data-consultant-close]'); if (bk) bk.focus({ preventScroll: true }); } catch (e2) {}
   }
@@ -1852,11 +1871,14 @@ const SITE_DATA = {
     el.innerHTML = '';
     cvState.open = false;
     docEl.classList.remove('is-detail');
+    var tr = cvState.trigger;
+    if (tr && tr.isConnected && tr.focus) { try { tr.focus({ preventScroll: true }); } catch (e) {} }
   }
   function closeConsultant() {
     if (!cvState.open) return;
-    if (history.state && history.state.cv) { try { history.back(); return; } catch (e) {} }
+    var st = history.state || {};
     hideConsultant();
+    if (st.cv) { try { history.back(); } catch (e) {} }
   }
 
   /* ── J. 페라리식 다크 푸터 ─────────────────────────────────────── */
@@ -1867,6 +1889,10 @@ const SITE_DATA = {
       if (r.action === 'card') {
         return '<li><button class="ft-row" type="button" data-card-open aria-haspopup="dialog" aria-controls="modal-card" aria-label="CONTACTS — 디지털 명함 열기">' +
           '<span class="ft-ico" aria-hidden="true">' + ic + '</span><span class="ft-lbl">' + esc(r.label) + '</span><span class="ft-act" aria-hidden="true">→</span></button></li>';
+      }
+      if (r.url) {
+        return '<li><a class="ft-row" href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(r.label + ' — 새 창에서 열기') + '">' +
+          '<span class="ft-ico" aria-hidden="true">' + ic + '</span><span class="ft-lbl">' + esc(r.label) + '</span><span class="ft-act" aria-hidden="true">↗</span></a></li>';
       }
       return '<li><div class="ft-row" aria-disabled="true">' +
         '<span class="ft-ico" aria-hidden="true">' + ic + '</span><span class="ft-lbl">' + esc(r.label) + '</span><span class="ft-act" aria-hidden="true">+</span></div></li>';
@@ -2041,20 +2067,7 @@ const SITE_DATA = {
   }
 
   var activeModal = null, lastFocus = null;
-  function openModal(id, focusSel) {
-    var m = document.getElementById(id);
-    if (!m) return;
-    if (activeModal === id) return;
-    if (activeModal) closeModal(true);
-    lastFocus = document.activeElement;
-    activeModal = id;
-    m.hidden = false;
-    docEl.classList.add('is-modal');
-    setMenu(false);
-    var f = focusSel ? m.querySelector(focusSel) : m.querySelector('[data-modal-close]');
-    if (f) { try { f.focus({ preventScroll: true }); } catch (err) { f.focus(); } }
-  }
-  function closeModal(silent) {
+  function hideModalUI() {
     if (!activeModal) return;
     var m = document.getElementById(activeModal);
     if (m) m.hidden = true;
@@ -2062,7 +2075,35 @@ const SITE_DATA = {
     docEl.classList.remove('is-modal');
     var lf = lastFocus;
     lastFocus = null;
-    if (!silent && lf && lf.focus) { try { lf.focus({ preventScroll: true }); } catch (err2) { lf.focus(); } }
+    if (lf && lf.focus && document.contains(lf)) { try { lf.focus({ preventScroll: true }); } catch (err2) { lf.focus(); } }
+  }
+  function openModal(id, focusSel, fromHistory) {
+    var m = document.getElementById(id);
+    if (!m) return;
+    if (activeModal === id) return;
+    if (activeModal) hideModalUI();
+    var fromEl = document.activeElement;
+    lastFocus = (fromEl && fromEl !== document.body && !(fromEl.closest && fromEl.closest('#fs-menu'))) ? fromEl : ($('#menu-btn') || null);
+    activeModal = id;
+    m.hidden = false;
+    docEl.classList.add('is-modal');
+    setMenu(false, true);
+    if (!fromHistory) {
+      var st = history.state || {};
+      try {
+        if (st.jsjModal) history.replaceState({ jsjModal: id }, '');
+        else history.pushState({ jsjModal: id }, '');
+      } catch (e) {}
+    }
+    var f = focusSel ? m.querySelector(focusSel) : m.querySelector('[data-modal-close]');
+    if (f) { try { f.focus({ preventScroll: true }); } catch (err) { f.focus(); } }
+  }
+  function closeModal(silent) {
+    if (!activeModal) return;
+    var st = history.state || {};
+    hideModalUI();
+    if (silent) return;
+    if (st.jsjModal) { try { history.back(); } catch (e) {} }
   }
 
   /* ── vCard 저장 (CONTACTS 명함 팝업) ──────────────────────────── */
@@ -2100,7 +2141,7 @@ const SITE_DATA = {
   }
 
   /* ── L. 차량 상세 페이지 (포르쉐 코리아 모델 상세 90%+) ────────── */
-  var detailState = { open: false, id: null };
+  var detailState = { open: false, id: null, trigger: null };
 
   function fallbackDetail(car) {
     var series = car.series || car.cls;
@@ -2212,15 +2253,23 @@ const SITE_DATA = {
     if (!car) return;
     var dv = $('#detail-view');
     if (!dv) return;
+    var wasOpen = detailState.open;
+    var ae = document.activeElement;
+    if (!wasOpen && ae && ae !== document.body && !dv.contains(ae)) detailState.trigger = ae;
     detailState.open = true;
     detailState.id = id;
     dv.innerHTML = renderDetail(id);
     dv.hidden = false;
     dv.scrollTop = 0;
     docEl.classList.add('is-detail');
-    setMenu(false);
+    setMenu(false, true);
     if (push !== false) {
-      try { history.pushState({ dv: id }, '', '#model=' + id); } catch (e) {}
+      try {
+        var st = history.state || {};
+        /* 트림 전환·모달(라인업)에서 차량 선택 시에는 히스토리를 교체 */
+        if (wasOpen || st.jsjModal) history.replaceState({ dv: id }, '', '#model=' + id);
+        else history.pushState({ dv: id }, '', '#model=' + id);
+      } catch (e) {}
     }
     try {
       var bk = dv.querySelector('[data-detail-close]');
@@ -2235,13 +2284,14 @@ const SITE_DATA = {
     detailState.open = false;
     detailState.id = null;
     docEl.classList.remove('is-detail');
+    var tr = detailState.trigger;
+    if (tr && tr.isConnected && tr.focus) { try { tr.focus({ preventScroll: true }); } catch (e) {} }
   }
   function closeDetail() {
     if (!detailState.open) return;
-    if (history.state && history.state.dv) {
-      try { history.back(); return; } catch (e) {}
-    }
+    var st = history.state || {};
     hideDetailView();
+    if (st.dv) { try { history.back(); } catch (e) {} }
   }
 
   /* ── 상담 폼: 검증 · 개별 키 저장 · 완료 메시지 ──────────────────── */
@@ -2439,7 +2489,9 @@ const SITE_DATA = {
     var fsItem = t.closest('.fs-item');
     if (fsItem) {
       if (fsItem.hasAttribute('data-showroom-open')) {
-        setMenu(false);
+        var hadMenuState = !!(history.state && history.state.jsjMenu);
+        setMenu(false, true);
+        if (hadMenuState) { try { history.replaceState({ jsjModal: 'modal-showroom' }, ''); } catch (e) {} }
         setTimeout(function () { openModal('modal-showroom', '.sheet-close'); }, 60);
         return;
       }
@@ -2451,6 +2503,18 @@ const SITE_DATA = {
 
     if (t.closest('[data-modal-close]')) { closeModal(); return; }
     if (t.hasAttribute && t.hasAttribute('data-modal-backdrop')) { closeModal(); return; }
+
+    /* 상담 모달: 개인정보 수집·이용 전문 펼치기/접기 */
+    var privBtn = t.closest('#priv-toggle');
+    if (privBtn) {
+      var pd = $('#priv-detail');
+      var wasPrivOpen = privBtn.getAttribute('aria-expanded') === 'true';
+      privBtn.setAttribute('aria-expanded', String(!wasPrivOpen));
+      if (pd) pd.hidden = wasPrivOpen;
+      var plab = privBtn.querySelector('span');
+      if (plab) plab.textContent = wasPrivOpen ? '개인정보 수집 및 이용 전문 보기' : '개인정보 수집 및 이용 전문 접기';
+      return;
+    }
 
     if (t.closest('#hero-prev')) { heroGo(heroState.idx - 1); return; }
     if (t.closest('#hero-next')) { heroGo(heroState.idx + 1); return; }
@@ -2485,19 +2549,25 @@ const SITE_DATA = {
     var detConsult = t.closest('[data-detail-consult]');
     if (detConsult) {
       var dc = byId(detConsult.getAttribute('data-detail-consult'));
-      closeDetail();
+      var hadDvState = !!(history.state && history.state.dv);
+      hideDetailView();
+      if (hadDvState) { try { history.replaceState({ jsjModal: 'modal-consult' }, '', location.pathname + location.search); } catch (e) {} }
       if (dc) setTimeout(function () { openConsult(dc); }, 60);
       return;
     }
     var detPreset = t.closest('[data-detail-preset]');
     if (detPreset) {
       var pre = detPreset.getAttribute('data-detail-preset');
-      closeDetail();
+      var hadDvState2 = !!(history.state && history.state.dv);
+      hideDetailView();
+      if (hadDvState2) { try { history.replaceState({ jsjModal: 'modal-consult' }, '', location.pathname + location.search); } catch (e) {} }
       setTimeout(function () { openConsult(null, pre); }, 60);
       return;
     }
     if (t.closest('[data-detail-find]')) {
-      closeDetail();
+      var hadDvState3 = !!(history.state && history.state.dv);
+      hideDetailView();
+      if (hadDvState3) { try { history.back(); } catch (e) {} }
       setTimeout(function () { scrollToTarget('#find'); }, 80);
       return;
     }
@@ -2527,7 +2597,7 @@ const SITE_DATA = {
     var lineupCar = t.closest('[data-lineup-car]');
     if (lineupCar) {
       var lid = lineupCar.getAttribute('data-lineup-car');
-      closeModal(true);
+      hideModalUI();
       showDetail(lid);
       return;
     }
@@ -2553,12 +2623,18 @@ const SITE_DATA = {
       if (e.key === 'ArrowLeft') heroGo(heroState.idx - 1); else heroGo(heroState.idx + 1);
       return;
     }
-    if (e.key === 'Tab' && activeModal) {
-      var m = document.getElementById(activeModal);
-      if (!m) return;
-      var f = $$('a[href],button:not([disabled]),input:not([type="hidden"]),textarea,[tabindex]:not([tabindex="-1"])', m).filter(function (el) { return el.offsetParent !== null; });
+    if (e.key === 'Tab') {
+      /* 포커스 트랩: 모달 · 차량 상세 · 컨설턴트 소개 · PWA 가이드 */
+      var trapEl = null;
+      if (activeModal) trapEl = document.getElementById(activeModal);
+      else if (detailState.open) trapEl = $('#detail-view');
+      else if (cvState.open) trapEl = $('#consultant-view');
+      else if (docEl.classList.contains('pwa-guide-open')) trapEl = $('#pwaGuide');
+      if (!trapEl) return;
+      var f = $$('a[href],button:not([disabled]),input:not([type="hidden"]),textarea,select,[tabindex]:not([tabindex="-1"])', trapEl).filter(function (el) { return el.offsetParent !== null; });
       if (!f.length) return;
       var first = f[0], last = f[f.length - 1];
+      if (!trapEl.contains(document.activeElement)) { e.preventDefault(); first.focus(); return; }
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }
@@ -2689,6 +2765,67 @@ const SITE_DATA = {
     updateFab();
   }
 
+  /* ── 히스토리 레이어(모달·메뉴·상세·컨설턴트) — 브라우저 뒤로가기로 페이지 이탈 없이 닫힘 ── */
+  function onPopState() {
+    var st = history.state || {};
+    var modalId = st.jsjModal || null;
+    var wantMenu = !!st.jsjMenu;
+    var wantDv = st.dv || null;
+    var wantCv = !!st.cv;
+    if (activeModal && activeModal !== modalId) closeModal(true);
+    if (menuOpen && !wantMenu) setMenu(false, true);
+    if (detailState.open && detailState.id !== wantDv) hideDetailView();
+    if (cvState.open && !wantCv) hideConsultant();
+    if (modalId && activeModal !== modalId) openModal(modalId, null, true);
+    if (wantMenu && !menuOpen) setMenu(true, true);
+    if (wantDv && (!detailState.open || detailState.id !== wantDv)) showDetail(wantDv, false);
+    if (wantCv && !cvState.open) showConsultant(false);
+  }
+
+  /* 딥링크·새로고침: #model=… · #consultant 복원 (히스토리 state 우선, 없으면 해시) */
+  function restoreDeepLink() {
+    if (detailState.open || cvState.open || activeModal) return;
+    var st = history.state || {};
+    var h = location.hash || '';
+    var dvId = st.dv || null;
+    if (!dvId && h.indexOf('#model=') === 0) {
+      var raw = h.slice(7);
+      try { raw = decodeURIComponent(raw); } catch (e) {}
+      if (byId(raw)) dvId = raw;
+    }
+    if (dvId && byId(dvId)) {
+      if (st.dv) showDetail(dvId, false);
+      else {
+        /* 공유 링크로 바로 진입: 메인 엔트리를 깨끗이 둔 뒤 상세 엔트리를 push (뒤로가기 = 메인) */
+        try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+        showDetail(dvId);
+      }
+      return;
+    }
+    var wantCv = !!st.cv || h === '#consultant';
+    if (wantCv) {
+      if (st.cv) showConsultant(false);
+      else {
+        try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+        showConsultant();
+      }
+    }
+  }
+
+  /* 주소창 해시를 직접 바꾼 경우(같은 문서 내 이동): 현재 엔트리를 교체해 화면 복원 */
+  function restoreFromHashInPage() {
+    if (detailState.open || cvState.open || activeModal || menuOpen) return;
+    var h = location.hash || '';
+    if (h.indexOf('#model=') === 0) {
+      var raw = h.slice(7);
+      try { raw = decodeURIComponent(raw); } catch (e) {}
+      if (byId(raw)) { try { history.replaceState({ dv: raw }, '', '#model=' + raw); } catch (e) {} showDetail(raw, false); }
+    } else if (h === '#consultant') {
+      try { history.replaceState({ cv: 1 }, '', '#consultant'); } catch (e) {}
+      showConsultant(false);
+    }
+  }
+
   /* ── 초기화 ────────────────────────────────────────────────────── */
   function init() {
     document.title = D.meta.title;
@@ -2729,14 +2866,14 @@ const SITE_DATA = {
       requestAnimationFrame(function () { ticking = false; updateTheme(); updateParallax(); });
     }, { passive: true });
     window.addEventListener('resize', function () { updateTheme(); updateParallax(); });
-    window.addEventListener('popstate', function () {
-      if (detailState.open) hideDetailView();
-      if (cvState.open) hideConsultant();
-    });
+    window.addEventListener('popstate', onPopState);
+    window.addEventListener('hashchange', restoreFromHashInPage);
 
     document.addEventListener('click', onClick);
     document.addEventListener('keydown', onKey);
     document.addEventListener('submit', onSubmit);
+
+    restoreDeepLink();
   }
 
   if (document.readyState === 'loading') {
@@ -2756,25 +2893,44 @@ const SITE_DATA = {
      ═══════════════════════════════════════════════════════════════════ -->
 <style id="jsj-pwa-style">
 /* ─────────── PWA: 홈 화면에 추가 배너 · 가이드 바텀시트 · 인앱 탈출 배너 ─────────── */
-.pwa-banner{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:85;width:calc(100% - 20px);max-width:440px;display:none;flex-direction:column;gap:10px;padding:13px 14px;border-radius:20px;background:linear-gradient(180deg,#15151B 0%,#0B0B0D 100%);color:#FFFFFF;border:1px solid rgba(255,255,255,.14);box-shadow:0 22px 50px rgba(0,0,0,.5),0 0 0 1px rgba(0,0,0,.4)}
+/* 컴팩트 단일 행 바 (높이 ~54px, 72px 이하) — 히어로·프로모션에서는 숨기고 스크롤 후 노출 */
+.pwa-banner{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:85;width:calc(100% - 16px);max-width:440px;display:none;flex-direction:row;align-items:center;gap:6px;min-height:54px;padding:5px 6px 5px 8px;border-radius:16px;background:linear-gradient(180deg,#15151B 0%,#0B0B0D 100%);color:#FFFFFF;border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 40px rgba(0,0,0,.5),0 0 0 1px rgba(0,0,0,.4)}
 .pwa-banner.show{display:flex}
-.pwa-head{position:relative;display:flex;align-items:center;gap:10px;padding-right:30px}
-.pwa-logo{flex:none;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:#070708;border:1px solid rgba(255,255,255,.16)}
-.pwa-logo img{width:26px;height:26px;object-fit:contain;display:block;pointer-events:none}
-.pwa-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.3}
-.pwa-text strong{font-size:13.5px;font-weight:800;letter-spacing:-.02em;color:#FFFFFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pwa-text .pwa-sub{font-size:11px;font-weight:500;letter-spacing:-.01em;color:rgba(255,255,255,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pwa-x{position:absolute;top:-10px;right:-10px;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;background:none;color:rgba(255,255,255,.66)}
-.pwa-x svg{width:14px;height:14px}
-.pwa-x:active{color:#FFFFFF}
-.pwa-actions{display:flex;align-items:center;gap:10px}
-.pwa-add{flex:1 1 auto;min-width:0;height:44px;padding:0 18px;border:0;border-radius:999px;background:linear-gradient(180deg,#FFFFFF 0%,#D8DBE1 100%);color:#0B0B0D;font-size:13.5px;font-weight:800;letter-spacing:-.02em;box-shadow:0 8px 20px rgba(0,0,0,.35);white-space:nowrap}
+.pwa-logo{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:#070708;border:1px solid rgba(255,255,255,.16)}
+.pwa-logo img{width:19px;height:19px;object-fit:contain;display:block;pointer-events:none}
+.pwa-text{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:0;line-height:1.22}
+.pwa-text strong{font-size:11.5px;font-weight:800;letter-spacing:-.02em;color:#FFFFFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pwa-text .pwa-sub{font-size:9.5px;font-weight:500;letter-spacing:-.01em;color:rgba(255,255,255,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pwa-add{flex:none;height:40px;padding:0 11px;border:0;border-radius:999px;background:linear-gradient(180deg,#FFFFFF 0%,#D8DBE1 100%);color:#0B0B0D;font-size:11.5px;font-weight:800;letter-spacing:-.02em;box-shadow:0 6px 16px rgba(0,0,0,.35);white-space:nowrap}
 .pwa-add:active{transform:scale(.98)}
-.pwa-mute{flex:none;height:44px;padding:0 4px;border:0;background:none;color:rgba(255,255,255,.62);font-size:11.5px;font-weight:600;letter-spacing:-.01em;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
-/* 배너 표시 중: FAB 3단·토스트 위로 이동 + 푸터 여유 확보 (겹침 0) */
-body.pwa-open .fab-stack{bottom:calc(16px + env(safe-area-inset-bottom) + var(--jsj-pwa-lift,140px))}
-body.pwa-open .toast{bottom:calc(80px + env(safe-area-inset-bottom) + var(--jsj-pwa-lift,140px))}
-body.pwa-open .site-footer{padding-bottom:calc(26px + env(safe-area-inset-bottom) + var(--jsj-pwa-lift,140px))}
+.pwa-mute{flex:none;height:40px;padding:0 2px;border:0;background:none;color:rgba(255,255,255,.62);font-size:9.5px;font-weight:600;letter-spacing:-.01em;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.pwa-x{flex:none;width:30px;height:34px;display:grid;place-items:center;padding:0;border:0;background:none;color:rgba(255,255,255,.66)}
+.pwa-x svg{width:13px;height:13px}
+.pwa-x:active{color:#FFFFFF}
+@media (min-width:900px){
+  .pwa-text strong{font-size:12.5px}
+  .pwa-text .pwa-sub{font-size:10.5px}
+  .pwa-add{font-size:12.5px;padding:0 14px}
+  .pwa-mute{font-size:10.5px}
+}
+/* 배너 표시 중: FAB·토스트 위로 이동 + 푸터 여유 확보 + 100svh 섹션 하단 콘텐츠 lift (겹침 0) */
+body.pwa-open .fab-stack{bottom:calc(16px + env(safe-area-inset-bottom) + var(--jsj-pwa-lift,68px))}
+body.pwa-open .toast{bottom:calc(80px + env(safe-area-inset-bottom) + var(--jsj-pwa-lift,68px))}
+body.pwa-open .site-footer{padding-bottom:calc(26px + env(safe-area-inset-bottom) + var(--jsj-pwa-lift,68px))}
+body.pwa-open .hero-copy{padding-bottom:calc(30px + env(safe-area-inset-bottom) + var(--jsj-pwa-lift,68px))}
+body.pwa-open .pm-copy{bottom:calc(60px + env(safe-area-inset-bottom) + var(--jsj-pwa-lift,68px))}
+body.pwa-open .pm-bar{bottom:calc(18px + env(safe-area-inset-bottom) + var(--jsj-pwa-lift,68px))}
+body.pwa-open .b2-tiers{padding-bottom:calc(14px + env(safe-area-inset-bottom) + var(--jsj-pwa-lift,68px))}
+body.pwa-open .find{padding-bottom:calc(env(safe-area-inset-bottom) + var(--jsj-pwa-lift,68px))}
+body.pwa-open .sns-grid{padding-bottom:calc(env(safe-area-inset-bottom) + var(--jsj-pwa-lift,68px))}
+body.pwa-open .why{padding-bottom:calc(40px + env(safe-area-inset-bottom) + var(--jsj-pwa-lift,68px))}
+body.pwa-open .vip{padding-bottom:calc(16px + env(safe-area-inset-bottom) + var(--jsj-pwa-lift,68px))}
+body.pwa-open .letter{padding-bottom:calc(44px + env(safe-area-inset-bottom) + var(--jsj-pwa-lift,68px))}
+@media (min-width:900px){
+  body.pwa-open .pm-copy{bottom:calc(88px + var(--jsj-pwa-lift,68px))}
+  body.pwa-open .pm-bar{bottom:calc(30px + var(--jsj-pwa-lift,68px))}
+  body.pwa-open .b2-tiers{padding-bottom:calc(26px + var(--jsj-pwa-lift,68px))}
+}
 html.is-menu .pwa-banner,html.is-modal .pwa-banner,html.is-detail .pwa-banner,html.is-splash .pwa-banner{display:none !important}
 /* 홈 화면에 추가 가이드 바텀시트 */
 .pwa-guide{position:fixed;inset:0;z-index:200;display:none}
@@ -2824,7 +2980,7 @@ body.inapp-insta .inapp-esc-x{background:rgba(255,255,255,.1);color:#FFFFFF}
 /* PWA 토스트 (설치 완료·주소 복사 안내) */
 .pwa-toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translate(-50%,8px);z-index:330;max-width:calc(100vw - 40px);padding:11px 16px;border-radius:14px;background:#0B0B0D;color:#FFFFFF;border:1px solid rgba(255,255,255,.16);font-size:12.5px;font-weight:700;line-height:1.45;letter-spacing:-.01em;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease}
 .pwa-toast.show{opacity:1;transform:translate(-50%,0)}
-body.pwa-open .pwa-toast{bottom:calc(150px + env(safe-area-inset-bottom) + var(--jsj-pwa-lift,140px))}
+body.pwa-open .pwa-toast{bottom:calc(150px + env(safe-area-inset-bottom) + var(--jsj-pwa-lift,68px))}
 body.inapp-esc-open .pwa-toast{bottom:calc(110px + env(safe-area-inset-bottom))}
 </style>
 
@@ -2843,18 +2999,14 @@ body.inapp-esc-open .pwa-toast{bottom:calc(110px + env(safe-area-inset-bottom))}
 
 <!-- 홈 화면에 추가하고 앱처럼 열기 (하단 플로팅 카드 · standalone/인앱이면 숨김 · 닫기/7일간 보지 않기는 localStorage 7일) -->
 <div class="pwa-banner" id="pwaBanner" role="complementary" aria-label="홈 화면에 추가하고 앱처럼 열기">
-  <div class="pwa-head">
-    <span class="pwa-logo" aria-hidden="true"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAAYFBMVEUBAgKVn6pSW2ZkZmklLDWwusYrMFAzO0VPWGO5xM86QkxveIQzS1J6hJDCzdmqqqr///9jbXhweYSHkJtweYR7hZBra7U9RVBarKx5gY2q//8AAP8A//+kpO42Pkl/f/8QYSCEAAAAIHRSTlMB6pwQUf4cXGD+aN0i7P4DAcxqqaqcA4oDbAMBAQOCAvBw1WUAAARBSURBVHjalZfZlqMgEIbZBESMUbP2dM+8/1vOX4UaF0xsLnJO1PqovUCI/aWxbreb1g8tfr1087X4f25+BWnOidKl5SP//TnKaOin66UsyvKEVRZS9h1JH1KjSdLlqZS0av4t6N/zCILePyEt5VUFZ4xSxri7Uhcpy1L2cdDv3fadxG4XbyAYtOil0zqE8BcQ6CGv8Ocb+bPQPTbCriZGVhYAfhODHxA+qZlbkbcncRdHoATA6j9snVdAlAWUeOyZj+17N4nTkvL+co4FopKltFkdSJ62n4lrYQGwsy8iKVFInSOcSd6bYOdMX0hlxRwBJRDbDOGL5INxS6U6eNSJPws3K1XLdkYd48fycfEQvgIgrCwFoWrVKpoN7eVX8smqFWAkhIUReCgLtZanKG4BidDCNd/LLy8ibD0ryy1AsCfb+9oA4+w2sARQmYj7ezt3LhSAAXb7nWaAzSQtGTFT4HmSywBOaUCA7JugYNukgiw2ERgsK7IArPBSQScP5Gr7ugewIjo1egHRLjMeYNfsa2Dd+IIrxmU/GgBB7BDukwV1xgMpigywWYAZAvzFFmQBSM99gDZembFpKKdzPvRFAuTtQz5S7kUCZF2AKL4HGPbOTehCuk15swmI4juAYIAWz6JFG8sksqgSgHJE53JB+QSoldvuj2ZykWxCUJXKEWIKg6ba3Pq5ofymJSuabyrTiK1iDbDcVoOz8MgBLCRCTeMRHWhjpaz8iApxbX7H8phx3IRBqLYTScowAexK/SvvTl8oZy41KVErCtm0vjn8YzgWPeOL+ggrjyFH2WJ8QqCXn2daRinNBHgZSLOD1ecZSekWgjG+IsLcDB46ZspJMzP/ytqTuOHGodJBoapqOYsnwl9WYxMAYHh84wqE7zBiMePTW1JiQFA8b2LqIiLOqwKpwdErZe1pe/OKOE4YzplACDIjDn1QDYZbkSqbo3cqJu1np57EQAEnAs1W/XIBtQYzng/W4mPM0IGghPFtRfHEKfJ6qkfPawcrob6mQeZMvgWKgeFUS0pQvxxdAG0MNchOku8+nOIsNoArPHfyV10FuLEvMN6F/XiOtIYQOCxdZrlDc0aq0b2fVhQICLnwVRs0r93bA+C62cwVGHoCCuLbHpP/oYOHmJ98NDKhQns4dhxPx5mFuyIfWw4SbpSul5W7YUTLhMeB/b089cLaDRaEFhliD8jLbX8DQbUtEd6awd0iK8+ObKuKKv68h9Bn6hY78lThXPFUbVmExjUMza68ir18RTcgQn3JXI80tZHYU7kJu5uw/4RGtaKHX1LD/2ma5vFomi/OUX2lZhGMfeNmBJF7H1a30uAph14TP925tGIt6Kp37TytrscVkK5tH8WnK0GbGGXJ46nkmyNN6WgPVRpfj1qCpEsjhpJSf12I+nCxjlestO53dNRoxS+WTnvZSBd4XAB/JTwxFv1ll/Ef+Pcp5ugJk+gAAAAASUVORK5CYII=" alt="" width="26" height="26"></span>
-    <div class="pwa-text">
-      <strong>홈 화면에 추가하고 앱처럼 열기</strong>
-      <span class="pwa-sub">전성진 부장 · 메르세데스-벤츠 서초 전시장</span>
-    </div>
-    <button type="button" class="pwa-x" id="pwaCloseBtn" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <span class="pwa-logo" aria-hidden="true"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAAYFBMVEUBAgKVn6pSW2ZkZmklLDWwusYrMFAzO0VPWGO5xM86QkxveIQzS1J6hJDCzdmqqqr///9jbXhweYSHkJtweYR7hZBra7U9RVBarKx5gY2q//8AAP8A//+kpO42Pkl/f/8QYSCEAAAAIHRSTlMB6pwQUf4cXGD+aN0i7P4DAcxqqaqcA4oDbAMBAQOCAvBw1WUAAARBSURBVHjalZfZlqMgEIbZBESMUbP2dM+8/1vOX4UaF0xsLnJO1PqovUCI/aWxbreb1g8tfr1087X4f25+BWnOidKl5SP//TnKaOin66UsyvKEVRZS9h1JH1KjSdLlqZS0av4t6N/zCILePyEt5VUFZ4xSxri7Uhcpy1L2cdDv3fadxG4XbyAYtOil0zqE8BcQ6CGv8Ocb+bPQPTbCriZGVhYAfhODHxA+qZlbkbcncRdHoATA6j9snVdAlAWUeOyZj+17N4nTkvL+co4FopKltFkdSJ62n4lrYQGwsy8iKVFInSOcSd6bYOdMX0hlxRwBJRDbDOGL5INxS6U6eNSJPws3K1XLdkYd48fycfEQvgIgrCwFoWrVKpoN7eVX8smqFWAkhIUReCgLtZanKG4BidDCNd/LLy8ibD0ryy1AsCfb+9oA4+w2sARQmYj7ezt3LhSAAXb7nWaAzSQtGTFT4HmSywBOaUCA7JugYNukgiw2ERgsK7IArPBSQScP5Gr7ugewIjo1egHRLjMeYNfsa2Dd+IIrxmU/GgBB7BDukwV1xgMpigywWYAZAvzFFmQBSM99gDZembFpKKdzPvRFAuTtQz5S7kUCZF2AKL4HGPbOTehCuk15swmI4juAYIAWz6JFG8sksqgSgHJE53JB+QSoldvuj2ZykWxCUJXKEWIKg6ba3Pq5ofymJSuabyrTiK1iDbDcVoOz8MgBLCRCTeMRHWhjpaz8iApxbX7H8phx3IRBqLYTScowAexK/SvvTl8oZy41KVErCtm0vjn8YzgWPeOL+ggrjyFH2WJ8QqCXn2daRinNBHgZSLOD1ecZSekWgjG+IsLcDB46ZspJMzP/ytqTuOHGodJBoapqOYsnwl9WYxMAYHh84wqE7zBiMePTW1JiQFA8b2LqIiLOqwKpwdErZe1pe/OKOE4YzplACDIjDn1QDYZbkSqbo3cqJu1np57EQAEnAs1W/XIBtQYzng/W4mPM0IGghPFtRfHEKfJ6qkfPawcrob6mQeZMvgWKgeFUS0pQvxxdAG0MNchOku8+nOIsNoArPHfyV10FuLEvMN6F/XiOtIYQOCxdZrlDc0aq0b2fVhQICLnwVRs0r93bA+C62cwVGHoCCuLbHpP/oYOHmJ98NDKhQns4dhxPx5mFuyIfWw4SbpSul5W7YUTLhMeB/b089cLaDRaEFhliD8jLbX8DQbUtEd6awd0iK8+ObKuKKv68h9Bn6hY78lThXPFUbVmExjUMza68ir18RTcgQn3JXI80tZHYU7kJu5uw/4RGtaKHX1LD/2ma5vFomi/OUX2lZhGMfeNmBJF7H1a30uAph14TP925tGIt6Kp37TytrscVkK5tH8WnK0GbGGXJ46nkmyNN6WgPVRpfj1qCpEsjhpJSf12I+nCxjlestO53dNRoxS+WTnvZSBd4XAB/JTwxFv1ll/Ef+Pcp5ugJk+gAAAAASUVORK5CYII=" alt="" width="19" height="19"></span>
+  <div class="pwa-text">
+    <strong>홈 화면에 추가</strong>
+    <span class="pwa-sub">앱처럼 열기</span>
   </div>
-  <div class="pwa-actions">
-    <button type="button" class="pwa-add" id="pwaAddBtn">홈 화면에 추가</button>
-    <button type="button" class="pwa-mute" id="pwaMuteBtn">7일간 보지 않기</button>
-  </div>
+  <button type="button" class="pwa-add" id="pwaAddBtn">홈 화면에 추가</button>
+  <button type="button" class="pwa-mute" id="pwaMuteBtn">7일간 보지 않기</button>
+  <button type="button" class="pwa-x" id="pwaCloseBtn" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 <div class="pwa-guide" id="pwaGuide" role="dialog" aria-modal="true" aria-labelledby="pwaGuideTitle" aria-hidden="true">
   <div class="pwa-guide-bg" data-pwa-close></div>
@@ -3054,24 +3206,57 @@ body.inapp-esc-open .pwa-toast{bottom:calc(110px + env(safe-area-inset-bottom))}
 
     var guide = byId('pwaGuide');
     var liftVar = '--jsj-pwa-lift';
+    var eligible = true, shown = false, barH = 0, guideReturnFocus = null;
     function syncLift() {
-      if (!bar.classList.contains('show')) { docEl.style.removeProperty(liftVar); return; }
-      var h = bar.offsetHeight || 0;
-      if (h) docEl.style.setProperty(liftVar, (h + 12) + 'px');
+      if (!shown) { docEl.style.removeProperty(liftVar); return; }
+      var h = bar.offsetHeight || barH || 54;
+      if (h) { barH = h; docEl.style.setProperty(liftVar, (h + 12) + 'px'); }
     }
-    bar.classList.add('show');
-    document.body.classList.add('pwa-open');
-    syncLift();
-    window.addEventListener('resize', syncLift);
+    /* 초기 히어로·프로모션 화면에서는 숨기고, 첫 두 섹션을 지난 뒤(scrollY > 120)부터 노출 */
+    function promoOnScreen() {
+      var pr = byId('promo');
+      if (!pr) return false;
+      var r = pr.getBoundingClientRect();
+      var vh = window.innerHeight || 0;
+      return r.bottom > vh * 0.25;
+    }
+    function updateBanner() {
+      var y = window.pageYOffset || docEl.scrollTop || 0;
+      var should = eligible && y > 120 && !promoOnScreen();
+      if (should === shown) return;
+      shown = should;
+      bar.classList.toggle('show', shown);
+      document.body.classList.toggle('pwa-open', shown);
+      syncLift();
+    }
+    var bannerRaf = false;
+    window.addEventListener('scroll', function () {
+      if (bannerRaf) return;
+      bannerRaf = true;
+      requestAnimationFrame(function () { bannerRaf = false; updateBanner(); });
+    }, { passive: true });
+    window.addEventListener('resize', function () { syncLift(); updateBanner(); });
+    updateBanner();
 
-    function closeGuide() {
+    function hideGuideUI() {
       if (!guide || !guide.classList.contains('open')) return;
       guide.classList.remove('open');
       guide.setAttribute('aria-hidden', 'true');
       docEl.classList.remove('pwa-guide-open');
+      var rf = guideReturnFocus;
+      guideReturnFocus = null;
+      if (rf && document.contains(rf) && rf.focus) { try { rf.focus({ preventScroll: true }); } catch (e) {} }
+    }
+    function closeGuide() {
+      if (!guide || !guide.classList.contains('open')) return;
+      var st = history.state || {};
+      hideGuideUI();
+      if (st.jsjGuide) { try { history.back(); } catch (e) {} }
     }
     function hideFor(days) {
       try { localStorage.setItem(KEY, String(Date.now() + days * 86400000)); } catch (e) {}
+      eligible = false;
+      shown = false;
       bar.classList.remove('show');
       document.body.classList.remove('pwa-open');
       docEl.style.removeProperty(liftVar);
@@ -3130,9 +3315,12 @@ body.inapp-esc-open .pwa-toast{bottom:calc(110px + env(safe-area-inset-bottom))}
       if (!guide) return;
       var t = tab || (pf && pf.iOS ? 'ios' : (pf && pf.android ? 'android' : 'pc'));
       renderGuideTab(t);
+      var ae = document.activeElement;
+      guideReturnFocus = (ae && ae !== document.body && !guide.contains(ae)) ? ae : (byId('pwaAddBtn') || null);
       guide.classList.add('open');
       guide.setAttribute('aria-hidden', 'false');
       docEl.classList.add('pwa-guide-open');
+      if (!(history.state && history.state.jsjGuide)) { try { history.pushState({ jsjGuide: 1 }, ''); } catch (e) {} }
       var ok = guide.querySelector('.pwa-guide-ok');
       if (ok) { try { ok.focus({ preventScroll: true }); } catch (e) {} }
     }
@@ -3142,6 +3330,10 @@ body.inapp-esc-open .pwa-toast{bottom:calc(110px + env(safe-area-inset-bottom))}
       });
       each('#pwaGuide [data-pwa-close]', function (el) { el.addEventListener('click', closeGuide); });
       document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeGuide(); });
+      window.addEventListener('popstate', function () {
+        var st = history.state || {};
+        if (!st.jsjGuide && guide.classList.contains('open')) hideGuideUI();
+      });
     }
 
     /* Android 네이버 인앱: 네이버 앱 '홈 화면에 바로가기 추가' 스킴 → 1.2초 미이탈 시 가이드 폴백 */
